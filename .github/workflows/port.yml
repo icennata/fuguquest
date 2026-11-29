@@ -33,10 +33,15 @@ jobs:
           tar xzf payload-dumper-go.tar.gz
           sudo mv payload-dumper-go /usr/local/bin/
 
-          # vmlinux-to-elf - find Cargo.toml location
-          git clone --depth 1 https://github.com/marin-m/vmlinux-to-elf /tmp/vmlinux-to-elf
+          # vmlinux-to-elf - clone full, find Cargo.toml
+          git clone https://github.com/marin-m/vmlinux-to-elf /tmp/vmlinux-to-elf
           cd /tmp/vmlinux-to-elf
+          find . -name Cargo.toml -type f
           CARGO_DIR=$(find . -name Cargo.toml -type f -exec dirname {} \; | head -1)
+          if [ -z "$CARGO_DIR" ]; then
+            echo "Cargo.toml not found, trying root"
+            CARGO_DIR="."
+          fi
           echo "Building in: $CARGO_DIR"
           cd "$CARGO_DIR"
           cargo build --release
@@ -49,15 +54,6 @@ jobs:
           llvm-nm --version
           llvm-objdump --version
           debugfs 2>&1 | head -1
-
-      - name: Download firmware
-        run: |
-          set -eux
-          URL="https://files.cocaine.trade/firmware/meta/Quest%202/${{ github.event.inputs.zip_name }}.zip"
-          echo "Downloading: $URL"
-          wget -q --show-progress "$URL" -O fw.zip
-          ls -lh fw.zip
-          file fw.zip
 
       - name: Run port.py
         run: |
