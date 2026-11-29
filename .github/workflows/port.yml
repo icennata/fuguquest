@@ -4,9 +4,6 @@ on:
     inputs:
       zip_name:
         description: "Firmware zip filename (e.g. q2_52371960014500150)"
-    inputs:
-      zip_name:
-        description: "Firmware zip filename (e.g. q2_52371960014500150)"
         required: true
         type: string
 
@@ -20,7 +17,10 @@ jobs:
           repository: Henry1887/fuguquest
           token: ${{ secrets.GITHUB_TOKEN }}
 
-  sudo apt-mark hold linux-image-generic linux-headers-generic linux-generic 2>/dev/null || true
+      - name: Install tools (no kernel upgrades)
+        run: |
+          set -eux
+          sudo apt-mark hold linux-image-generic linux-headers-generic linux-generic 2>/dev/null || true
           sudo apt update
           sudo apt install -y --no-upgrade e2fsprogs llvm clang python3 git curl pkg-config libssl-dev wget
 
@@ -35,7 +35,8 @@ jobs:
 
           # vmlinux-to-elf - find Cargo.toml location
           git clone --depth 1 https://github.com/marin-m/vmlinux-to-elf /tmp/vmlinux-to-elf
-  CARGO_DIR=$(find . -name Cargo.toml -type f -exec dirname {} \; | head -1)
+          cd /tmp/vmlinux-to-elf
+          CARGO_DIR=$(find . -name Cargo.toml -type f -exec dirname {} \; | head -1)
           echo "Building in: $CARGO_DIR"
           cd "$CARGO_DIR"
           cargo build --release
