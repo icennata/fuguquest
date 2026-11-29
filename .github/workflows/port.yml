@@ -6,36 +6,6 @@ on:
         description: "Firmware zip filename (e.g. q2_52371960014500150)"
         required: true
         type: string
-❯ theres red lines
-
-  Thought for 6s
-
-● Write(.github\workflows\port.yml)
-Wrote 71 lines to .github\workflows\port.yml
-name: Port Firmware
-on:
-  workflow_dispatch:
-    inputs:
-      zip_name:
-        description: "Firmware zip filename (e.g. q2_52371960014500150)"
-        required: true
-        type: string
-
-jobs:
-… +61 lines
-
-  Thought for 3s
-
-Build: Red lines = YAML indentation error in GitHub's editor. Copy the exact content below into the editor (replace all):
-
-name: Port Firmware
-on:
-  workflow_dispatch:
-    inputs:
-      zip_name:
-        description: "Firmware zip filename (e.g. q2_52371960014500150)"
-        required: true
-        type: string
 
 jobs:
   port:
