@@ -20,14 +20,17 @@ jobs:
       - name: Install tools (no kernel upgrades)
         run: |
           set -eux
-          # Hold kernel packages to avoid reboot-required stalls
           sudo apt-mark hold linux-image-generic linux-headers-generic linux-generic 2>/dev/null || true
           sudo apt update
-          sudo apt install -y --no-upgrade e2fsprogs llvm clang python3 git curl pkg-config libssl-dev
+          sudo apt install -y --no-upgrade e2fsprogs llvm clang python3 git curl pkg-config libssl-dev wget
 
-          # payload-dumper-go
-          wget -q https://github.com/ssut/payload-dumper-go/releases/download/v1.0/payload-dumper-go_linux_amd64.tar.gz
-          tar xzf payload-dumper-go_linux_amd64.tar.gz
+          # payload-dumper-go - use latest release API to get correct URL
+          cd /tmp
+          wget -q "https://api.github.com/repos/ssut/payload-dumper-go/releases/latest" -O release.json
+          URL=$(grep -o '"browser_download_url": "[^"]*linux_amd64[^"]*' release.json | head -1 | cut -d'"' -f4)
+          echo "Downloading payload-dumper-go from: $URL"
+          wget -q "$URL" -O payload-dumper-go.tar.gz
+          tar xzf payload-dumper-go.tar.gz
           sudo mv payload-dumper-go /usr/local/bin/
 
           # vmlinux-to-elf
