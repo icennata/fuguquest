@@ -10,28 +10,52 @@ on:
 jobs:
   port:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           repository: Henry1887/fuguquest
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install tools
+      - name: Install tools (no kernel upgrades)
         run: |
-          sudo apt update && sudo apt install -y e2fsprogs llvm clang python3 git curl
+          set -eux
+          # Hold kernel packages to avoid reboot-required stalls
+          sudo apt-mark hold linux-image-generic linux-headers-generic linux-generic 2>/dev/null || true
+          sudo apt update
+          sudo apt install -y --no-upgrade e2fsprogs llvm clang python3 git curl pkg-config libssl-dev
+
+          # payload-dumper-go
           wget -q https://github.com/ssut/payload-dumper-go/releases/download/v1.0/payload-dumper-go_linux_amd64.tar.gz
-          tar xzf payload-dumper-go_linux_amd64.tar.gz && sudo mv payload-dumper-go /usr/local/bin/
-          git clone https://github.com/marin-m/vmlinux-to-elf /tmp/vmlinux-to-elf
-          cd /tmp/vmlinux-to-elf && cargo build --release
+          tar xzf payload-dumper-go_linux_amd64.tar.gz
+          sudo mv payload-dumper-go /usr/local/bin/
+
+          # vmlinux-to-elf
+          git clone --depth 1 https://github.com/marin-m/vmlinux-to-elf /tmp/vmlinux-to-elf
+          cd /tmp/vmlinux-to-elf
+          cargo build --release
           sudo cp target/release/vmlinux-to-elf /usr/local/bin/
+
+          # Verify tools
+          payload-dumper-go --help
+          vmlinux-to-elf --help
+          llvm-readelf --version
+          llvm-nm --version
+          llvm-objdump --version
+          debugfs 2>&1 | head -1
 
       - name: Download firmware
         run: |
-          wget -q "https://files.cocaine.trade/firmware/meta/Quest%202/${{ github.event.inputs.zip_name }}.zip" -O fw.zip
+          set -eux
+          URL="https://files.cocaine.trade/firmware/meta/Quest%202/${{ github.event.inputs.zip_name }}.zip"
+          echo "Downloading: $URL"
+          wget -q --show-progress "$URL" -O fw.zip
+          ls -lh fw.zip
+          file fw.zip
 
       - name: Run port.py
         run: |
+          set -eux
           python3 port.py --zip fw.zip --merged --carrier rdbg --inject-lib libgralloc.qti.so --enforcing-off 1 --cred-off 0x7e8
 
       - name: Upload target artifact
