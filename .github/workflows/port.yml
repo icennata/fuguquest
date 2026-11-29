@@ -30,7 +30,8 @@ jobs:
           cd /tmp/v2e
           pip3 install --break-system-packages .
           wget -q "https://files.cocaine.trade/firmware/meta/Quest%202/${{ github.event.inputs.zip_name }}.zip" -O fw.zip
-          python3 port.py --zip fw.zip --merged --carrier rdbg --inject-lib libgralloc.qti.so --enforcing-off 1 --cred-off 0x7e8
+          cd ${GITHUB_WORKSPACE}
+          python3 port.py --zip /tmp/fw.zip --merged --carrier rdbg --inject-lib libgralloc.qti.so --enforcing-off 1 --cred-off 0x7e8
 
       - uses: actions/upload-artifact@v4
         with:
