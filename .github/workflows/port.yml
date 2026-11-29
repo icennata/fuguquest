@@ -22,14 +22,16 @@ jobs:
           set -eux
           sudo apt-mark hold linux-image-generic linux-headers-generic linux-generic 2>/dev/null || true
           sudo apt update
-          sudo apt install -y --no-upgrade e2fsprogs llvm clang python3 git curl pkg-config libssl-dev wget
+          sudo apt install -y --no-upgrade e2fsprogs llvm clang python3 git curl pkg-config libssl-dev wget ca-certificates
 
-          # payload-dumper-go
+          # payload-dumper-go - no -q so we see errors
           cd /tmp
-          wget -q "https://api.github.com/repos/ssut/payload-dumper-go/releases/latest" -O release.json
+          echo "Fetching payload-dumper-go release info..."
+          wget "https://api.github.com/repos/ssut/payload-dumper-go/releases/latest" -O release.json
+          cat release.json
           URL=$(grep -o '"browser_download_url": "[^"]*linux_amd64[^"]*' release.json | head -1 | cut -d'"' -f4)
           echo "Downloading payload-dumper-go from: $URL"
-          wget -q "$URL" -O payload-dumper-go.tar.gz
+          wget "$URL" -O payload-dumper-go.tar.gz
           tar xzf payload-dumper-go.tar.gz
           sudo mv payload-dumper-go /usr/local/bin/
 
@@ -54,6 +56,15 @@ jobs:
           llvm-nm --version
           llvm-objdump --version
           debugfs 2>&1 | head -1
+
+      - name: Download firmware
+        run: |
+          set -eux
+          URL="https://files.cocaine.trade/firmware/meta/Quest%202/${{ github.event.inputs.zip_name }}.zip"
+          echo "Downloading: $URL"
+          wget --show-progress "$URL" -O fw.zip
+          ls -lh fw.zip
+          file fw.zip
 
       - name: Run port.py
         run: |
